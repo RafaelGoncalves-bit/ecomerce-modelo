@@ -1,16 +1,22 @@
 {
-  "$schema": "./node_modules/wrangler/config-schema.json",
-  "name": "ecomerce-modelo",
-  "pages_build_output_dir": "./dist",
-  "compatibility_date": "2025-12-01",
-  "d1_databases": [
-    {
-      "binding": "DB",
-      "database_name": "ecomerce-modelo-catalogo",
-      // Substitua pelo ID retornado por wrangler d1 create antes de publicar.
-      "database_id": "00000000-0000-0000-0000-000000000000",
-      "preview_database_id": "DB",
-      "migrations_dir": "migrations"
-    }
-  ]
+	"$schema": "./node_modules/wrangler/config-schema.json",
+	"name": "ecomerce-modelo",
+	"pages_build_output_dir": "./dist",
+	"compatibility_date": "2025-12-01",
+	"d1_databases": [
+		{
+			"binding": "DB",
+			"database_name": "ecomerce-modelo-catalogo",
+			// Substitua pelo ID retornado por wrangler d1 create antes de publicar.
+			"database_id": "a5b8c571-53be-4ddb-a34e-c9e5c4868693",
+			"preview_database_id": "DB",
+			"migrations_dir": "migrations"
+		},
+		{
+			"binding": "ecomerce_modelo_catalogo",
+			"database_name": "ecomerce-modelo-catalogo",
+			"database_id": "a5b8c571-53be-4ddb-a34e-c9e5c4868693",
+			"remote": true
+		}
+	]
 }

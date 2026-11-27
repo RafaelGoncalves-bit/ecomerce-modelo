@@ -1,12 +1,11 @@
+import { defaultSiteContent } from '../../shared/siteContent.js'
 import chairImage from '../assets/poltrona.webp'
 import lampImage from '../assets/luminaria.webp'
 import vaseImage from '../assets/vaso.webp'
 import tableImage from '../assets/mesa.webp'
 
 export const store = {
-  name: 'Morada',
-  wordmark: 'morada.',
-  label: 'CASA & DESIGN',
+  ...defaultSiteContent.brand,
   locale: 'pt-BR',
   currency: 'BRL',
 }
@@ -17,13 +16,17 @@ export const navigation = [
 ]
 
 export const socialLinks = [
-  { id: 'instagram', label: 'Instagram', url: 'https://www.instagram.com/' },
-  { id: 'facebook', label: 'Facebook', url: 'https://www.facebook.com/' },
-  { id: 'pinterest', label: 'Pinterest', url: 'https://www.pinterest.com/' },
+  { id: 'instagram', label: 'Instagram', url: defaultSiteContent.footer.instagram },
+  { id: 'facebook', label: 'Facebook', url: defaultSiteContent.footer.facebook },
+  { id: 'pinterest', label: 'Pinterest', url: defaultSiteContent.footer.pinterest },
 ]
 
 const whatsappNumber = import.meta.env.VITE_WHATSAPP_NUMBER?.trim() ?? ''
 export const whatsappHasDestination = /^[1-9][0-9]{7,14}$/.test(whatsappNumber)
+
+export function getWhatsAppContactUrl() {
+  return whatsappHasDestination ? `https://wa.me/${whatsappNumber}` : null
+}
 
 export const demoProducts = [
   {
@@ -77,14 +80,14 @@ export function getBagSubtotal(items) {
   return items.reduce((sum, { product, quantity }) => sum + product.price * quantity, 0)
 }
 
-export function getWhatsAppOrderUrl(items) {
+export function getWhatsAppOrderUrl(items, brandName = store.name) {
   if (items.length === 0) return null
 
   const lines = items.map(({ product, quantity }) => (
     `${quantity} × ${product.name} — ${formatPrice(product.price * quantity)}`
   ))
   const message = [
-    `Olá! Gostaria de fazer um pedido na ${store.name}.`,
+    `Olá! Gostaria de fazer um pedido na ${brandName}.`,
     '',
     ...lines,
     '',
@@ -92,7 +95,5 @@ export function getWhatsAppOrderUrl(items) {
     '',
     'Podem confirmar a disponibilidade e as opções de entrega?',
   ].join('\n')
-  const destination = whatsappHasDestination ? whatsappNumber : ''
-
-  return `https://wa.me/${destination}?text=${encodeURIComponent(message)}`
+  return `${getWhatsAppContactUrl() ?? 'https://wa.me/'}?text=${encodeURIComponent(message)}`
 }

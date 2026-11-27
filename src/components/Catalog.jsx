@@ -44,7 +44,7 @@ export default function Catalog({ products, status, onRetry, onAdd, heading, chi
   const hasProducts = status === 'ready' && resultCount > 0
 
   return (
-    <section className="site-container py-16 lg:py-24" id="colecao" aria-labelledby="catalog-title">
+    <section className="site-container py-16 lg:py-24" id="colecao" aria-labelledby="catalog-title" data-site-section="catalog">
       <div className="mb-7 flex flex-wrap items-end justify-between gap-x-8 gap-y-5 md:mb-10">
         {heading}
         {hasProducts && (

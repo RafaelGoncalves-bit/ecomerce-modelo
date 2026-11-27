@@ -1,17 +1,19 @@
 import { Link, useOutletContext } from 'react-router'
+import { defaultSiteContent } from '../../shared/siteContent.js'
 import BrandStory from '../components/BrandStory.jsx'
 import Catalog from '../components/Catalog.jsx'
 import Hero from '../components/Hero.jsx'
 import { siteImageSlots, useSiteImages } from '../data/siteImages.js'
-import { store } from '../data/store.js'
 
 export default function HomePage() {
-  const { catalog, retry, onAdd } = useOutletContext()
+  const { catalog, retry, onAdd, content } = useOutletContext()
   const images = useSiteImages()
+  const { brand, hero, about } = content
+  const caption = images?.hero && hero.caption === defaultSiteContent.hero.caption ? '' : hero.caption
 
   return (
     <>
-      <Hero photo={images && (images.hero ?? siteImageSlots.hero.defaults)} showDefaultCaption={!images?.hero} />
+      <Hero brand={brand} hero={hero} photo={images && (images.hero ?? siteImageSlots.hero.defaults)} caption={caption} />
       <Catalog
         products={catalog.products.slice(0, 4)}
         status={catalog.status}
@@ -19,17 +21,17 @@ export default function HomePage() {
         onAdd={onAdd}
         heading={(
           <div>
-            <p className="eyebrow mb-3">Coleção {store.name}</p>
-            <h2 id="catalog-title" className="text-4xl leading-tight font-bold tracking-tighter text-title-primary lg:text-6xl">
-              Peças para ficar.
+            <p className="eyebrow mb-3 wrap-anywhere">Coleção {brand.name}</p>
+            <h2 id="catalog-title" className="text-4xl leading-tight font-bold tracking-tighter wrap-anywhere text-title-primary lg:text-6xl">
+              {content.catalog.title}
             </h2>
-            <p className="mt-3 text-base text-subtitle-primary">Móveis e objetos escolhidos para o cotidiano.</p>
+            <p className="mt-3 text-base whitespace-pre-line wrap-anywhere text-subtitle-primary">{content.catalog.description}</p>
           </div>
         )}
       >
         <Link className="button-primary mt-9" to="/produtos">Ver todos os produtos</Link>
       </Catalog>
-      <BrandStory photo={images && (images.story ?? siteImageSlots.story.defaults)} />
+      <BrandStory brand={brand} about={about} photo={images && (images.story ?? siteImageSlots.story.defaults)} />
     </>
   )
 }

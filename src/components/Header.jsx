@@ -1,18 +1,18 @@
 import { Link } from 'react-router'
-import { navigation, store } from '../data/store.js'
+import { navigation } from '../data/store.js'
 
-export default function Header({ itemCount, onOpenBag }) {
+export default function Header({ brand, itemCount, onOpenBag }) {
   const itemLabel = itemCount === 1 ? 'item' : 'itens'
 
   return (
-    <header id="inicio" className="border-b border-line bg-paper">
+    <header id="inicio" data-site-section="brand" className="border-b border-line bg-paper">
       <div className="site-container grid min-h-[4.25rem] grid-cols-[auto_1fr_auto] items-center gap-2 md:min-h-[4.75rem] md:grid-cols-[1fr_auto_1fr] md:gap-8">
         <Link
-          className="justify-self-start text-2xl leading-none font-extrabold tracking-[-0.075em] text-title-primary sm:text-3xl"
+          className="min-w-0 justify-self-start text-2xl leading-none font-extrabold tracking-[-0.075em] wrap-anywhere text-title-primary sm:text-3xl"
           to="/"
-          aria-label={`${store.name} — início`}
+          aria-label={`${brand.name} — início`}
         >
-          {store.wordmark}
+          {brand.wordmark}
         </Link>
         <nav className="flex items-center justify-self-center gap-3 sm:gap-8" aria-label="Principal">
           {navigation.map(({ href, label }) => (

@@ -13,6 +13,7 @@ export default function App() {
         <Route element={<ShopLayout />}>
           <Route index element={<HomePage />} />
           <Route path="produtos" element={<ProductsPage />} />
+          <Route path="preview/loja" element={<HomePage />} />
         </Route>
         <Route path="admin" element={(
           <Suspense fallback={<p className="site-container py-12" role="status">Carregando painel…</p>}>

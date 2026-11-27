@@ -3,13 +3,13 @@ import { formatPrice, getBagSubtotal, getWhatsAppOrderUrl, whatsappHasDestinatio
 
 const quantityButtonClass = 'grid size-11 cursor-pointer place-items-center leading-none hover:bg-surface hover:text-primary'
 
-export default function BagDrawer({ open, onClose, items, onQuantityChange }) {
+export default function BagDrawer({ open, onClose, items, onQuantityChange, brandName }) {
   const dialogRef = useRef(null)
   const closeButtonRef = useRef(null)
   const titleId = useId()
   const orderNoteId = useId()
   const subtotal = getBagSubtotal(items)
-  const orderUrl = getWhatsAppOrderUrl(items)
+  const orderUrl = getWhatsAppOrderUrl(items, brandName)
 
   useEffect(() => {
     const dialog = dialogRef.current

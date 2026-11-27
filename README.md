@@ -27,8 +27,11 @@ O D1 local começa vazio e salva seus dados em `.wrangler/`. O banco local e o b
 ## Usar o painel
 
 - Em **Produtos**, cadastre, edite ou exclua itens. Na edição, selecione uma nova foto para substituir a atual ou deixe o campo de arquivo vazio para mantê-la.
+- Em **Editor da loja**, edite marca, abertura, vitrine, seção Sobre e rodapé. Selecione uma seção no menu ou clique nela na prévia. Alterne entre desktop e celular para conferir o resultado. O botão **Publicar alterações** aplica o rascunho à loja.
 - Em **Fotos do site**, substitua a foto principal da landing e a foto da seção **Sobre**. Cada foto personalizada pode ser restaurada para o padrão. Preencha o texto alternativo ao publicar uma imagem.
 - A sessão é verificada no servidor e termina ao sair. A senha e o usuário de produção ficam nos segredos do Pages. Alterar essas credenciais invalida as sessões existentes.
+
+O editor usa a mesma interface da loja para exibir o rascunho. O conteúdo publicado fica no D1, junto dos produtos e das fotos. Deixe um link social em branco para esconder seu ícone. Um endereço de e-mail ou um número comercial de WhatsApp configurado habilita a seção de atendimento no rodapé.
 
 ## Publicar no Cloudflare Pages
 
@@ -82,7 +85,8 @@ A sacola abre o WhatsApp com os itens, as quantidades e o subtotal. Se o número
 
 | O que personalizar | Onde editar |
 | --- | --- |
-| Nome da marca, navegação, links sociais e demonstração local | `src/data/store.js` |
+| Marca, textos da landing e links sociais | Aba **Editor da loja** em `/admin` |
+| Navegação, catálogo de demonstração e configuração do WhatsApp | `src/data/store.js` |
 | Produtos publicados e suas fotos | Painel em `/admin` |
 | Fotos da abertura e da seção Sobre | Aba **Fotos do site** em `/admin` |
 | Páginas e seções | `src/pages/` e `src/components/` |
@@ -90,7 +94,7 @@ A sacola abre o WhatsApp com os itens, as quantidades e o subtotal. Se o número
 | Título e descrição da aba e ícone | `index.html` e `public/morada.png` |
 | API e estrutura do banco | `functions/api/` e `migrations/` |
 
-Os links sociais iniciais apontam para Instagram, Facebook e Pinterest. Substitua pelos perfis oficiais da loja. As orientações para alterações ficam em [AGENTS.md](AGENTS.md).
+Os links sociais iniciais apontam para Instagram, Facebook e Pinterest. Abra **Editor da loja → Rodapé** para usar os perfis oficiais da loja. As orientações para alterações ficam em [AGENTS.md](AGENTS.md).
 
 ```sh
 npm run lint

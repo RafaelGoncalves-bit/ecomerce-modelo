@@ -1,0 +1,3 @@
+# Configure o usuário e uma senha exclusiva de pelo menos 16 caracteres no .dev.vars local.
+ADMIN_USERNAME=admin
+ADMIN_PASSWORD=

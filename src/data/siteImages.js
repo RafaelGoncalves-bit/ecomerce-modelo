@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import heroImage from '../assets/sala-alba.webp'
 import storyImage from '../assets/materiais.webp'
+import { withStoreParam } from './storefront.js'
 
 export const siteImageSlots = {
   hero: {
@@ -23,7 +24,7 @@ export const siteImageSlots = {
   },
 }
 
-export function useSiteImages() {
+export function useSiteImages(storeSlug) {
   const [images, setImages] = useState(import.meta.env.DEV ? {} : null)
 
   useEffect(() => {
@@ -31,7 +32,7 @@ export function useSiteImages() {
 
     async function loadImages() {
       try {
-        const response = await fetch('/api/site-images', { signal: controller.signal })
+        const response = await fetch(withStoreParam('/api/site-images', storeSlug), { signal: controller.signal })
         const isJson = response.headers.get('content-type')?.includes('application/json')
         const data = response.ok && isJson ? await response.json() : null
         if (!controller.signal.aborted) setImages(data?.images ?? {})
@@ -42,7 +43,7 @@ export function useSiteImages() {
 
     loadImages()
     return () => controller.abort()
-  }, [])
+  }, [storeSlug])
 
   return images
 }

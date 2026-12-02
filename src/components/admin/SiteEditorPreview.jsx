@@ -1,14 +1,20 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 
-const previewPath = '/preview/loja'
 const modeClass = 'inline-flex min-h-10 items-center justify-center gap-2 rounded-lg px-3 text-xs font-extrabold text-subtitle-primary hover:text-title-primary aria-pressed:bg-paper aria-pressed:text-title-primary aria-pressed:shadow-xs'
 
 function DeviceIcon({ mobile }) {
   return <span aria-hidden="true" className={mobile ? 'h-4 w-2.5 shrink-0 rounded-xs border border-current' : 'h-3 w-4 shrink-0 rounded-xs border border-current'} />
 }
 
-export default function SiteEditorPreview({ frameRef, content, onSectionClick }) {
+export default function SiteEditorPreview({ frameRef, content, theme, previewPath = '/preview/loja', onSectionClick }) {
   const [mobile, setMobile] = useState(() => window.innerWidth < 768)
+
+  const syncFrame = useCallback(() => {
+    const frame = frameRef.current?.contentWindow
+    if (!frame) return
+    frame.postMessage({ type: 'site-preview:content', content }, window.location.origin)
+    frame.postMessage({ type: 'site-preview:theme', theme }, window.location.origin)
+  }, [content, frameRef, theme])
 
   useEffect(() => {
     function handlePreviewMessage(event) {
@@ -16,21 +22,17 @@ export default function SiteEditorPreview({ frameRef, content, onSectionClick })
       if (!frame || event.origin !== window.location.origin || event.source !== frame) return
 
       if (event.data?.type === 'site-preview:ready') {
-        frame.postMessage({ type: 'site-preview:content', content }, window.location.origin)
+        syncFrame()
       }
 
       if (event.data?.type === 'site-preview:section') onSectionClick(event.data.section)
     }
 
     window.addEventListener('message', handlePreviewMessage)
-    frameRef.current?.contentWindow?.postMessage({ type: 'site-preview:content', content }, window.location.origin)
+    syncFrame()
 
     return () => window.removeEventListener('message', handlePreviewMessage)
-  }, [content, frameRef, onSectionClick])
-
-  function syncFrame() {
-    frameRef.current?.contentWindow?.postMessage({ type: 'site-preview:content', content }, window.location.origin)
-  }
+  }, [frameRef, onSectionClick, syncFrame])
 
   return (
     <section className="min-w-0 overflow-hidden rounded-2xl border border-line bg-paper" aria-label="Prévia visual da loja">

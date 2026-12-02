@@ -1,3 +1,18 @@
 # Configure o usuário e uma senha exclusiva de pelo menos 16 caracteres no .dev.vars local.
 ADMIN_USERNAME=admin
 ADMIN_PASSWORD=
+
+# Opcional: variáveis para multi-tenant e domínio próprio (Cloudflare for SaaS).
+# PLATFORM_DOMAIN=suaplataforma.com.br
+# PLATFORM_CNAME_TARGET=lojas.suaplataforma.com.br
+# CLOUDFLARE_ZONE_ID=
+# CLOUDFLARE_API_TOKEN=
+# SESSION_SECRET=
+
+# Integrações por loja. Gere 32 bytes aleatórios em hexadecimal para a chave.
+# INTEGRATIONS_ENCRYPTION_KEY=
+# MP_CLIENT_ID=
+# MP_CLIENT_SECRET=
+# MP_REDIRECT_URI=https://painel.exemplo.com.br/api/admin/integrations/mercado-pago/callback
+# MP_WEBHOOK_SECRET=
+# CORREIOS_ENVIRONMENT=homologation

@@ -15,17 +15,46 @@ export const navigation = [
   { label: 'Sobre', href: '/#sobre' },
 ]
 
+export function storeHref(basePath = '', path = '/') {
+  const cleanBase = basePath.replace(/\/+$/, '')
+  if (!cleanBase) return path
+  if (path === '/') return cleanBase
+  if (path.startsWith('/#')) return `${cleanBase}${path.slice(1)}`
+  return `${cleanBase}${path}`
+}
+
+export function getStoreNavigation(basePath = '') {
+  return [
+    { label: 'Produtos', href: storeHref(basePath, '/produtos') },
+    { label: 'Sobre', href: storeHref(basePath, '/#sobre') },
+  ]
+}
+
 export const socialLinks = [
   { id: 'instagram', label: 'Instagram', url: defaultSiteContent.footer.instagram },
   { id: 'facebook', label: 'Facebook', url: defaultSiteContent.footer.facebook },
   { id: 'pinterest', label: 'Pinterest', url: defaultSiteContent.footer.pinterest },
 ]
 
-const whatsappNumber = import.meta.env.VITE_WHATSAPP_NUMBER?.trim() ?? ''
-export const whatsappHasDestination = /^[1-9][0-9]{7,14}$/.test(whatsappNumber)
+const envWhatsappNumber = import.meta.env.VITE_WHATSAPP_NUMBER?.trim() ?? ''
+const whatsappPattern = /^[1-9][0-9]{7,14}$/
+export const whatsappHasDestination = whatsappPattern.test(envWhatsappNumber)
 
-export function getWhatsAppContactUrl() {
-  return whatsappHasDestination ? `https://wa.me/${whatsappNumber}` : null
+export function resolveWhatsAppNumber(storeInfo) {
+  if (storeInfo?.whatsappNumber && whatsappPattern.test(storeInfo.whatsappNumber)) {
+    return storeInfo.whatsappNumber
+  }
+  if ((!storeInfo || storeInfo.isDefault) && whatsappHasDestination) {
+    return envWhatsappNumber
+  }
+  return ''
+}
+
+export function getWhatsAppContactUrl(customNumber) {
+  const number = customNumber === undefined
+    ? (whatsappHasDestination ? envWhatsappNumber : '')
+    : (whatsappPattern.test(customNumber) ? customNumber : '')
+  return number ? `https://wa.me/${number}` : null
 }
 
 export const demoProducts = [
@@ -80,7 +109,7 @@ export function getBagSubtotal(items) {
   return items.reduce((sum, { product, quantity }) => sum + product.price * quantity, 0)
 }
 
-export function getWhatsAppOrderUrl(items, brandName = store.name) {
+export function getWhatsAppOrderUrl(items, brandName = store.name, customNumber) {
   if (items.length === 0) return null
 
   const lines = items.map(({ product, quantity }) => (
@@ -95,5 +124,5 @@ export function getWhatsAppOrderUrl(items, brandName = store.name) {
     '',
     'Podem confirmar a disponibilidade e as opções de entrega?',
   ].join('\n')
-  return `${getWhatsAppContactUrl() ?? 'https://wa.me/'}?text=${encodeURIComponent(message)}`
+  return `${getWhatsAppContactUrl(customNumber) ?? 'https://wa.me/'}?text=${encodeURIComponent(message)}`
 }

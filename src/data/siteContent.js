@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { defaultSiteContent } from '../../shared/siteContent.js'
+import { withStoreParam } from './storefront.js'
 
 const siteSections = Object.keys(defaultSiteContent)
 
@@ -13,7 +14,7 @@ function readSiteContent(content) {
   ]))
 }
 
-export function useSiteContent(isPreview) {
+export function useSiteContent(isPreview, storeSlug) {
   const [published, setPublished] = useState(defaultSiteContent)
   const [draft, setDraft] = useState(null)
 
@@ -22,7 +23,7 @@ export function useSiteContent(isPreview) {
 
     async function loadContent() {
       try {
-        const response = await fetch('/api/site-content', { signal: controller.signal })
+        const response = await fetch(withStoreParam('/api/site-content', storeSlug), { signal: controller.signal })
         if (!response.ok || !response.headers.get('content-type')?.includes('application/json')) return
 
         const { content } = await response.json()
@@ -34,7 +35,7 @@ export function useSiteContent(isPreview) {
 
     loadContent()
     return () => controller.abort()
-  }, [])
+  }, [storeSlug])
 
   useEffect(() => {
     if (!isPreview) return

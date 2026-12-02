@@ -1,8 +1,9 @@
 import { Link, useOutletContext } from 'react-router'
 import Catalog from '../components/Catalog.jsx'
+import { storeHref } from '../data/store.js'
 
 export default function ProductsPage() {
-  const { catalog, retry, onAdd, content } = useOutletContext()
+  const { catalog, retry, onAdd, content, basePath = '' } = useOutletContext()
 
   return (
     <Catalog
@@ -12,7 +13,7 @@ export default function ProductsPage() {
       onAdd={onAdd}
       heading={(
         <div>
-          <Link className="mb-7 inline-flex min-h-11 items-center text-sm font-bold text-primary underline-offset-4 hover:underline" to="/">
+          <Link className="mb-7 inline-flex min-h-11 items-center text-sm font-bold text-primary underline-offset-4 hover:underline" to={storeHref(basePath, '/')}>
             Início
           </Link>
           <p className="eyebrow mb-3 wrap-anywhere">Coleção {content.brand.name}</p>

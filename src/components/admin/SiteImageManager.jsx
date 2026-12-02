@@ -149,12 +149,16 @@ export default function SiteImageManager({ onSessionExpired }) {
   useEffect(() => {
     const controller = new AbortController()
 
-    requestAdmin('/api/site-images', { signal: controller.signal })
+    requestAdmin('/api/admin/site-images', { signal: controller.signal })
       .then(({ images }) => { if (!controller.signal.aborted) setImages(images) })
-      .catch((error) => { if (!controller.signal.aborted) setError(error.message) })
+      .catch((error) => {
+        if (controller.signal.aborted) return
+        if (error.status === 401) onSessionExpired?.()
+        else setError(error.message)
+      })
 
     return () => controller.abort()
-  }, [attempt])
+  }, [attempt, onSessionExpired])
 
   function changePhoto(slot, photo) {
     setImages((current) => ({ ...current, [slot]: photo }))

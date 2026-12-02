@@ -1,15 +1,16 @@
 import { Link } from 'react-router'
-import { navigation } from '../data/store.js'
+import { getStoreNavigation, storeHref } from '../data/store.js'
 
-export default function Header({ brand, itemCount, onOpenBag }) {
+export default function Header({ brand, basePath = '', itemCount, onOpenBag }) {
   const itemLabel = itemCount === 1 ? 'item' : 'itens'
+  const navigation = getStoreNavigation(basePath)
 
   return (
     <header id="inicio" data-site-section="brand" className="border-b border-line bg-paper">
       <div className="site-container grid min-h-[4.25rem] grid-cols-[auto_1fr_auto] items-center gap-2 md:min-h-[4.75rem] md:grid-cols-[1fr_auto_1fr] md:gap-8">
         <Link
           className="min-w-0 justify-self-start text-2xl leading-none font-extrabold tracking-[-0.075em] wrap-anywhere text-title-primary sm:text-3xl"
-          to="/"
+          to={storeHref(basePath, '/')}
           aria-label={`${brand.name} — início`}
         >
           {brand.wordmark}

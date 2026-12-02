@@ -1,0 +1,17 @@
+{
+  "version": 1.1,
+  "atDirectives": [
+    {
+      "name": "@apply",
+      "description": "Aplica utilitários do Tailwind a uma regra CSS."
+    },
+    {
+      "name": "@theme",
+      "description": "Define as variáveis de tema usadas pelo Tailwind."
+    },
+    {
+      "name": "@utility",
+      "description": "Define um utilitário personalizado do Tailwind."
+    }
+  ]
+}

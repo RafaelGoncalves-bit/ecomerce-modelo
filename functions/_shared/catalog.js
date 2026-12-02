@@ -40,12 +40,13 @@ export function toPublicProduct({ id, name, category, description, priceInCents,
   }
 }
 
-export async function listProducts(db) {
+export async function listProducts(db, storeId) {
   const { results } = await db.prepare(`
     SELECT ${productFields}
     FROM products
+    WHERE store_id = ?
     ORDER BY created_at DESC, id DESC
-  `).all()
+  `).bind(storeId).all()
 
   return json({ products: results.map(toPublicProduct) })
 }
@@ -54,8 +55,11 @@ export function isSiteImageSlot(slot) {
   return slot === 'hero' || slot === 'story'
 }
 
-export function toPublicSiteImage({ slot, alt, imageVersion }) {
-  return { image: `/api/site-images/${slot}/image?v=${imageVersion}`, alt }
+export function toPublicSiteImage({ storeSlug, slot, alt, imageVersion }) {
+  const query = storeSlug
+    ? `store=${encodeURIComponent(storeSlug)}&v=${encodeURIComponent(imageVersion)}`
+    : `v=${encodeURIComponent(imageVersion)}`
+  return { image: `/api/site-images/${slot}/image?${query}`, alt }
 }
 
 export function serveImage(row, request) {

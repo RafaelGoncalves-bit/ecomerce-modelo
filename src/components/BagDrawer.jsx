@@ -1,15 +1,17 @@
 import { useEffect, useId, useRef } from 'react'
-import { formatPrice, getBagSubtotal, getWhatsAppOrderUrl, whatsappHasDestination } from '../data/store.js'
+import { Link } from 'react-router'
+import { formatPrice, getBagSubtotal, getWhatsAppOrderUrl } from '../data/store.js'
 
 const quantityButtonClass = 'grid size-11 cursor-pointer place-items-center leading-none hover:bg-surface hover:text-primary'
 
-export default function BagDrawer({ open, onClose, items, onQuantityChange, brandName }) {
+export default function BagDrawer({ open, onClose, items, onQuantityChange, brandName, whatsappNumber, checkoutUrl }) {
   const dialogRef = useRef(null)
   const closeButtonRef = useRef(null)
   const titleId = useId()
   const orderNoteId = useId()
   const subtotal = getBagSubtotal(items)
-  const orderUrl = getWhatsAppOrderUrl(items, brandName)
+  const hasDestination = Boolean(whatsappNumber)
+  const orderUrl = getWhatsAppOrderUrl(items, brandName, whatsappNumber)
 
   useEffect(() => {
     const dialog = dialogRef.current
@@ -63,7 +65,7 @@ export default function BagDrawer({ open, onClose, items, onQuantityChange, bran
           </button>
         </header>
 
-        {orderUrl ? (
+        {items.length ? (
           <>
             <ul className="divide-y divide-line" role="list">
               {items.map(({ product, quantity }) => (
@@ -97,6 +99,7 @@ export default function BagDrawer({ open, onClose, items, onQuantityChange, bran
                         className={`${quantityButtonClass} rounded-r-full`}
                         type="button"
                         aria-label={`Aumentar quantidade de ${product.name}`}
+                        disabled={quantity >= 99}
                         onClick={() => onQuantityChange(product.id, quantity + 1)}
                       >
                         <span aria-hidden="true">+</span>
@@ -115,17 +118,22 @@ export default function BagDrawer({ open, onClose, items, onQuantityChange, bran
                 <span>Subtotal</span>
                 <strong className="tabular-nums">{formatPrice(subtotal)}</strong>
               </p>
-              <a
-                className="button-primary mt-4 w-full"
+              {checkoutUrl && (
+                <Link className="button-primary mt-4 w-full" to={checkoutUrl} onClick={onClose}>Finalizar compra</Link>
+              )}
+              {orderUrl && <a
+                className={checkoutUrl
+                  ? 'mt-3 inline-flex min-h-11 w-full items-center justify-center rounded-full border border-line text-sm font-bold hover:border-primary hover:text-primary'
+                  : 'button-primary mt-4 w-full'}
                 href={orderUrl}
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-describedby={orderNoteId}
               >
                 Enviar pedido pelo WhatsApp
-              </a>
-              <p id={orderNoteId} className="mt-2 text-sm text-subtitle-primary">
-                {whatsappHasDestination
+              </a>}
+              <p id={orderNoteId} className={checkoutUrl ? 'sr-only' : 'mt-2 text-sm text-subtitle-primary'}>
+                {hasDestination
                   ? 'Confira o resumo e confirme o envio no WhatsApp.'
                   : 'Escolha um contato no WhatsApp e confirme o envio.'}
               </p>

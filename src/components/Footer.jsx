@@ -1,6 +1,6 @@
 import { Link } from 'react-router'
 import { defaultSiteContent, normalizeSiteEmail, normalizeSiteLink } from '../../shared/siteContent.js'
-import { getWhatsAppContactUrl, navigation } from '../data/store.js'
+import { getStoreNavigation, getWhatsAppContactUrl, storeHref } from '../data/store.js'
 
 const socialNetworks = [
   { id: 'instagram', label: 'Instagram' },
@@ -32,13 +32,14 @@ function SocialIcon({ network }) {
   )
 }
 
-export default function Footer({ isDemo, content = defaultSiteContent }) {
+export default function Footer({ isDemo, content = defaultSiteContent, basePath = '', whatsappNumber, isPreview }) {
   const { brand, footer } = content
+  const navigation = getStoreNavigation(basePath)
   const socialLinks = socialNetworks
     .map((network) => ({ ...network, url: normalizeSiteLink(footer[network.id]) }))
     .filter(({ url }) => url)
   const email = normalizeSiteEmail(footer.email)
-  const whatsapp = getWhatsAppContactUrl()
+  const whatsapp = getWhatsAppContactUrl(whatsappNumber)
   const hasContact = Boolean(email || whatsapp)
 
   return (
@@ -47,7 +48,7 @@ export default function Footer({ isDemo, content = defaultSiteContent }) {
         <div className={`grid gap-x-8 gap-y-8 pt-12 pb-10 sm:grid-cols-2 lg:pt-16 lg:pb-14 ${hasContact ? 'lg:grid-cols-[1.35fr_.65fr_1fr_1fr]' : 'lg:grid-cols-[1.45fr_.75fr_1fr]'}`}>
           <div className="sm:col-span-2 lg:col-span-1">
             <Link
-              to="/"
+              to={storeHref(basePath, '/')}
               aria-label={`${brand.name} — início`}
               className="inline-flex min-h-11 items-center text-4xl leading-none font-extrabold tracking-[-0.075em] wrap-anywhere focus-visible:outline-on-secondary"
             >
@@ -100,12 +101,17 @@ export default function Footer({ isDemo, content = defaultSiteContent }) {
           )}
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-x-5 border-t border-on-secondary/15 py-4 text-sm text-subtitle-secondary">
+        <div className="flex flex-wrap items-center justify-between gap-x-5 gap-y-2 border-t border-on-secondary/15 py-4 text-sm text-subtitle-secondary">
           <p className="wrap-anywhere">
             © {new Date().getFullYear()} {brand.name}
             {isDemo && <span className="ms-2">· Loja demonstrativa</span>}
           </p>
-          <a className={footerLinkClass} href="#inicio">Voltar ao topo</a>
+          <div className="flex flex-wrap items-center gap-5">
+            {!isPreview && (
+              <Link className={footerLinkClass} to="/criar-loja">Crie sua loja</Link>
+            )}
+            <a className={footerLinkClass} href="#inicio">Voltar ao topo</a>
+          </div>
         </div>
       </div>
     </footer>

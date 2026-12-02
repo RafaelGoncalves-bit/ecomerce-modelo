@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import { defaultSiteContent, normalizeSiteContent, siteContentFields } from '../../../shared/siteContent.js'
+import { defaultStoreTheme, storeThemePresets, validateStoreTheme } from '../../../shared/storeDomain.js'
 import { requestAdmin } from '../../data/adminApi.js'
 import AdminDialog from './AdminDialog.jsx'
 import SiteEditorPreview from './SiteEditorPreview.jsx'
 
 const endpoint = '/api/admin/site-content'
-const draftKey = 'morada:site-editor:draft'
 const sections = {
   brand: 'Marca',
   hero: 'Abertura',
@@ -16,6 +16,12 @@ const sections = {
 const sectionKeys = Object.keys(sections)
 const fieldClass = 'min-h-11 w-full min-w-0 rounded-xl border border-line bg-paper px-3 py-2 text-base font-medium text-title-primary disabled:opacity-65'
 const secondaryButtonClass = 'inline-flex min-h-11 items-center justify-center rounded-full border border-line bg-paper px-4 py-2 text-center text-sm font-extrabold hover:border-primary hover:text-primary disabled:opacity-55'
+const themeFields = [
+  { key: 'primary', label: 'Cor principal (botões)' },
+  { key: 'secondary', label: 'Cor escura (rodapé e títulos)' },
+  { key: 'paper', label: 'Fundo principal' },
+  { key: 'surface', label: 'Superfície (destaques)' },
+]
 
 function hasDraftShape(content) {
   return sectionKeys.every((section) => siteContentFields[section].every(
@@ -23,10 +29,13 @@ function hasDraftShape(content) {
   ))
 }
 
-function readDraft(version) {
+function readDraft(draftKey, version, fallbackTheme) {
   try {
     const stored = JSON.parse(sessionStorage.getItem(draftKey))
-    if (stored?.version === version && hasDraftShape(stored.content)) return stored.content
+    if (stored?.version === version && hasDraftShape(stored.content)) {
+      const themeCheck = validateStoreTheme(stored.theme ?? fallbackTheme)
+      return { content: stored.content, theme: themeCheck.theme ?? fallbackTheme }
+    }
   } catch {
     return null
   }
@@ -34,19 +43,39 @@ function readDraft(version) {
   return null
 }
 
-function cacheDraft(draft, version) {
+function cacheDraft(draftKey, draft, theme, version) {
   try {
-    if (draft) sessionStorage.setItem(draftKey, JSON.stringify({ content: draft, version }))
+    if (draft) sessionStorage.setItem(draftKey, JSON.stringify({ content: draft, theme, version }))
     else sessionStorage.removeItem(draftKey)
   } catch {
     // Editing remains available in the current page if browser storage is blocked.
   }
 }
 
-function hasChanges(published, draft) {
-  return sectionKeys.some((section) => siteContentFields[section].some(
-    ({ name }) => published[section][name] !== draft[section][name],
+function hasChanges(published, draft, theme) {
+  const contentChanged = sectionKeys.some((section) => siteContentFields[section].some(
+    ({ name }) => published.content[section][name] !== draft[section][name],
   ))
+  return contentChanged || Object.keys(defaultStoreTheme).some((key) => published.theme[key] !== theme[key])
+}
+
+function ColorField({ id, label, value, disabled, onChange }) {
+  return (
+    <label htmlFor={id} className="flex items-center justify-between gap-3 rounded-xl border border-line bg-paper p-3 text-sm font-bold">
+      <span className="grid gap-0.5">
+        <span>{label}</span>
+        <span className="text-xs font-medium uppercase text-subtitle-primary">{value}</span>
+      </span>
+      <input
+        id={id}
+        type="color"
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+        disabled={disabled}
+        className="h-10 w-14 cursor-pointer rounded-lg border border-line bg-paper p-0.5"
+      />
+    </label>
+  )
 }
 
 function ContentFields({ id, section, values, disabled, onChange }) {
@@ -63,23 +92,26 @@ function ContentFields({ id, section, values, disabled, onChange }) {
         }
 
         return (
-          <label key={name} className="grid min-w-0 gap-1.5 text-sm font-bold">
-            <span>{label} {optional && <span className="font-medium text-subtitle-primary">(opcional)</span>}</span>
+          <div key={name} className="grid min-w-0 gap-1.5 text-sm font-bold">
+            <label htmlFor={input.id}>{label} {optional && <span className="font-medium text-subtitle-primary">(opcional)</span>}</label>
             {multiline ? (
               <textarea {...input} rows={3} className={`${fieldClass} resize-y`} />
             ) : (
               <input {...input} type={type ?? 'text'} className={fieldClass} />
             )}
-          </label>
+          </div>
         )
       })}
     </fieldset>
   )
 }
 
-export default function SiteEditor({ onSessionExpired }) {
+export default function SiteEditor({ activeStore, onStoreUpdated, onSessionExpired }) {
+  const draftKey = `store:${activeStore.id}:site-editor:draft`
+  const previewPath = `/loja/${activeStore.slug}/preview/loja`
   const [published, setPublished] = useState(null)
   const [draft, setDraft] = useState(defaultSiteContent)
+  const [draftTheme, setDraftTheme] = useState(activeStore.theme ?? defaultStoreTheme)
   const [loadError, setLoadError] = useState('')
   const [publishError, setPublishError] = useState(null)
   const [notice, setNotice] = useState('')
@@ -89,18 +121,20 @@ export default function SiteEditor({ onSessionExpired }) {
   const [section, setSection] = useState('hero')
   const frameRef = useRef(null)
   const id = useId()
-  const dirty = Boolean(published && hasChanges(published.content, draft))
+  const dirty = Boolean(published && hasChanges(published, draft, draftTheme))
 
   useEffect(() => {
     const controller = new AbortController()
 
-    requestAdmin(endpoint, { signal: controller.signal }).then(({ content, version }) => {
+    requestAdmin(endpoint, { signal: controller.signal }).then(({ content, version, theme }) => {
       if (controller.signal.aborted) return
 
       const saved = content ?? defaultSiteContent
-      const restored = readDraft(version)
-      setPublished({ content: saved, version })
-      setDraft(restored ?? saved)
+      const savedTheme = validateStoreTheme(theme ?? defaultStoreTheme).theme ?? defaultStoreTheme
+      const restored = readDraft(draftKey, version, savedTheme)
+      setPublished({ content: saved, version, theme: savedTheme })
+      setDraft(restored?.content ?? saved)
+      setDraftTheme(restored?.theme ?? savedTheme)
       setLoadError('')
     }).catch((error) => {
       if (controller.signal.aborted) return
@@ -109,11 +143,11 @@ export default function SiteEditor({ onSessionExpired }) {
     })
 
     return () => controller.abort()
-  }, [onSessionExpired, revision])
+  }, [draftKey, onSessionExpired, revision])
 
   useEffect(() => {
-    if (published) cacheDraft(dirty ? draft : null, published.version)
-  }, [dirty, draft, published])
+    if (published) cacheDraft(draftKey, dirty ? draft : null, dirty ? draftTheme : null, published.version)
+  }, [dirty, draft, draftKey, draftTheme, published])
 
   const selectFromPreview = useCallback((nextSection) => {
     if (sectionKeys.includes(nextSection)) setSection(nextSection)
@@ -149,11 +183,17 @@ export default function SiteEditor({ onSessionExpired }) {
     }))
   }
 
+  function editTheme(changes) {
+    setNotice('')
+    setPublishError((previous) => previous?.status === 409 ? previous : null)
+    setDraftTheme((previous) => ({ ...previous, ...changes }))
+  }
+
   function requestLatest() {
     setPublished(null)
     setPublishError(null)
     setNotice('')
-    cacheDraft(null)
+    cacheDraft(draftKey, null)
     retryLoad()
   }
 
@@ -172,6 +212,7 @@ export default function SiteEditor({ onSessionExpired }) {
     }
 
     setDraft(published.content)
+    setDraftTheme(published.theme)
     setPublishError(null)
     setNotice('Rascunho descartado.')
   }
@@ -190,16 +231,24 @@ export default function SiteEditor({ onSessionExpired }) {
       return
     }
 
+    const themeCheck = validateStoreTheme(draftTheme)
+    if (themeCheck.error) {
+      setPublishError({ message: themeCheck.error, status: 400 })
+      return
+    }
+
     setPublishError(null)
     setPending(true)
     try {
       const result = await requestAdmin(endpoint, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ content: validation.content, version: published.version }),
+        body: JSON.stringify({ content: validation.content, version: published.version, theme: themeCheck.theme }),
       })
       setPublished(result)
       setDraft(result.content)
+      setDraftTheme(result.theme)
+      onStoreUpdated?.({ ...activeStore, theme: result.theme })
       setNotice('Alterações publicadas na loja.')
     } catch (error) {
       if (error.status === 401 && onSessionExpired) onSessionExpired()
@@ -248,29 +297,68 @@ export default function SiteEditor({ onSessionExpired }) {
 
       {published && (
         <div className="grid min-w-0 items-start gap-4 min-[1360px]:grid-cols-[18rem_minmax(0,1fr)] min-[1536px]:grid-cols-[20rem_minmax(0,1fr)]" aria-busy={pending}>
-          <div className="min-w-0 overflow-hidden rounded-2xl border border-line bg-paper">
-            <div className="flex flex-wrap gap-1 border-b border-line p-3" role="tablist" aria-label="Seções da loja" onKeyDown={navigateTabs}>
-              {sectionKeys.map((key) => (
-                <button
-                  key={key}
-                  id={`${id}-tab-${key}`}
-                  type="button"
-                  role="tab"
-                  aria-selected={section === key}
-                  aria-controls={`${id}-fields`}
-                  tabIndex={section === key ? 0 : -1}
-                  className="min-h-10 rounded-lg px-3 text-xs font-extrabold text-subtitle-primary hover:bg-surface aria-selected:bg-secondary aria-selected:text-on-secondary"
-                  onClick={() => selectSection(key)}
-                >
-                  {sections[key]}
-                </button>
-              ))}
-            </div>
-            <div id={`${id}-fields`} role="tabpanel" aria-labelledby={`${id}-tab-${section}`}>
-              <ContentFields id={id} section={section} values={draft[section]} disabled={pending} onChange={editField} />
+          <div className="grid min-w-0 gap-4">
+            <div className="min-w-0 overflow-hidden rounded-2xl border border-line bg-paper">
+              <div className="flex flex-wrap gap-1 border-b border-line p-3" role="tablist" aria-label="Seções da loja" onKeyDown={navigateTabs}>
+                {sectionKeys.map((key) => (
+                  <button
+                    key={key}
+                    id={`${id}-tab-${key}`}
+                    type="button"
+                    role="tab"
+                    aria-selected={section === key}
+                    aria-controls={`${id}-fields`}
+                    tabIndex={section === key ? 0 : -1}
+                    className="min-h-10 rounded-lg px-3 text-xs font-extrabold text-subtitle-primary hover:bg-surface aria-selected:bg-secondary aria-selected:text-on-secondary"
+                    onClick={() => selectSection(key)}
+                  >
+                    {sections[key]}
+                  </button>
+                ))}
+              </div>
+              <div id={`${id}-fields`} role="tabpanel" aria-labelledby={`${id}-tab-${section}`}>
+                <ContentFields id={id} section={section} values={draft[section]} disabled={pending} onChange={editField} />
+              </div>
+              <fieldset className="grid gap-3 border-t border-line p-4 sm:p-5" disabled={pending}>
+                <legend className="px-1 text-sm font-extrabold">Cores da loja</legend>
+                <p className="text-xs leading-relaxed text-subtitle-primary">
+                  As cores aparecem na prévia agora e só serão publicadas quando você confirmar.
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  {storeThemePresets.map((preset) => (
+                    <button
+                      key={preset.id}
+                      type="button"
+                      aria-pressed={Object.keys(defaultStoreTheme).every((key) => draftTheme[key] === preset.theme[key])}
+                      onClick={() => editTheme(preset.theme)}
+                      className="min-h-9 rounded-full border border-line bg-surface/60 px-3 text-xs font-extrabold text-title-primary hover:border-secondary aria-pressed:border-primary aria-pressed:text-primary"
+                    >
+                      {preset.name}
+                    </button>
+                  ))}
+                </div>
+                <div className="grid gap-2 sm:grid-cols-2">
+                  {themeFields.map(({ key, label }) => (
+                    <ColorField
+                      key={key}
+                      id={`${id}-theme-${key}`}
+                      label={label}
+                      value={draftTheme[key]}
+                      disabled={pending}
+                      onChange={(value) => editTheme({ [key]: value })}
+                    />
+                  ))}
+                </div>
+              </fieldset>
             </div>
           </div>
-          <SiteEditorPreview frameRef={frameRef} content={draft} onSectionClick={selectFromPreview} />
+          <SiteEditorPreview
+            frameRef={frameRef}
+            content={draft}
+            theme={draftTheme}
+            previewPath={previewPath}
+            onSectionClick={selectFromPreview}
+          />
         </div>
       )}
 

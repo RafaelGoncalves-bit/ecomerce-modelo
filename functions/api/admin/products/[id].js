@@ -15,7 +15,7 @@ function productNotFound() {
   return apiError('Produto não encontrado.', 404)
 }
 
-async function updateProduct(db, id, request) {
+async function updateProduct(db, storeId, id, request) {
   const product = await readProduct(request, false)
   if (product instanceof Response) return product
 
@@ -26,11 +26,11 @@ async function updateProduct(db, id, request) {
       image_type = COALESCE(?, image_type),
       image_bytes = COALESCE(?, image_bytes),
       image_version = COALESCE(?, image_version)
-    WHERE id = ?
+    WHERE id = ? AND store_id = ?
     RETURNING ${productFields}
   `).bind(
     name, category, description, priceInCents, alt,
-    image?.type ?? null, image?.bytes ?? null, image?.version ?? null, id,
+    image?.type ?? null, image?.bytes ?? null, image?.version ?? null, id, storeId,
   ).first()
 
   if (!row) return productNotFound()
@@ -41,15 +41,17 @@ export async function onRequest(context) {
   const { request, env, params } = context
   if (request.method !== 'PUT' && request.method !== 'DELETE') return methodNotAllowed('PUT, DELETE')
 
-  const denied = await requireAdmin(context)
-  if (denied) return denied
+  const auth = await requireAdmin(context)
+  if (auth instanceof Response) return auth
   if (!productIdPattern.test(params.id)) return productNotFound()
   if (!env.DB) return catalogUnavailable()
 
   try {
-    if (request.method === 'PUT') return await updateProduct(env.DB, params.id, request)
+    if (request.method === 'PUT') return await updateProduct(env.DB, auth.activeStore.id, params.id, request)
 
-    const { meta } = await env.DB.prepare('DELETE FROM products WHERE id = ?').bind(params.id).run()
+    const { meta } = await env.DB.prepare('DELETE FROM products WHERE id = ? AND store_id = ?')
+      .bind(params.id, auth.activeStore.id)
+      .run()
     return meta.changes > 0 ? noContent() : productNotFound()
   } catch (error) {
     console.error('Falha ao alterar o produto no D1.', error)

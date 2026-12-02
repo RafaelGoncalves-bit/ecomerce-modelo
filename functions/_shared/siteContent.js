@@ -7,9 +7,11 @@ export function siteContentUnavailable() {
   return apiError('O conteúdo da loja está indisponível no momento.', 503)
 }
 
-export async function readPublishedSiteContent(db) {
-  const row = await db.prepare('SELECT body, version FROM site_content WHERE id = 1').first()
-  return json(row ? { content: JSON.parse(row.body), version: row.version } : { content: null, version: null })
+export async function readPublishedSiteContent(db, storeId, theme) {
+  const row = await db.prepare('SELECT body, version FROM site_content WHERE store_id = ?').bind(storeId).first()
+  return json(row
+    ? { content: JSON.parse(row.body), version: row.version, theme }
+    : { content: null, version: null, theme })
 }
 
 export function isSiteContentVersion(value) {
@@ -47,25 +49,50 @@ export async function readSiteContentPayload(request) {
   }
 }
 
-export async function publishSiteContent(db, content, expectedVersion) {
+export async function publishSiteContent(db, storeId, content, expectedVersion, theme) {
   const version = crypto.randomUUID()
   const body = JSON.stringify(content)
-  const committed = expectedVersion === null
-    ? await db.prepare(`
-      INSERT INTO site_content (id, body, version)
-      VALUES (1, ?, ?)
-      ON CONFLICT(id) DO NOTHING
+  const contentMutation = expectedVersion === null
+    ? db.prepare(`
+      INSERT INTO site_content (store_id, body, version)
+      VALUES (?, ?, ?)
+      ON CONFLICT(store_id) DO NOTHING
       RETURNING version
-    `).bind(body, version).first()
-    : await db.prepare(`
+    `).bind(storeId, body, version)
+    : db.prepare(`
       UPDATE site_content
       SET body = ?, version = ?
-      WHERE id = 1 AND version = ?
+      WHERE store_id = ? AND version = ?
       RETURNING version
-    `).bind(body, version, expectedVersion).first()
+    `).bind(body, version, storeId, expectedVersion)
+
+  const [contentResult] = await db.batch([
+    contentMutation,
+    db.prepare(`
+      UPDATE stores
+      SET theme_primary = ?,
+          theme_secondary = ?,
+          theme_paper = ?,
+          theme_surface = ?
+      WHERE id = ?
+        AND EXISTS (
+          SELECT 1 FROM site_content
+          WHERE store_id = ? AND version = ?
+        )
+    `).bind(
+      theme.primary,
+      theme.secondary,
+      theme.paper,
+      theme.surface,
+      storeId,
+      storeId,
+      version,
+    ),
+  ])
+  const committed = contentResult.results?.[0]
 
   if (!committed) {
     return apiError('Outra sessão publicou mudanças na loja. Recarregue o conteúdo antes de publicar novamente.', 409)
   }
-  return json({ content, version: committed.version })
+  return json({ content, version: committed.version, theme })
 }

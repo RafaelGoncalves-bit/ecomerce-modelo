@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react'
 import { demoProducts } from './store.js'
+import { withStoreParam } from './storefront.js'
 
 const initialCatalog = { products: [], status: 'loading', isDemo: false }
 
-async function fetchCatalog(signal) {
-  const response = await fetch('/api/products', { signal })
+async function fetchCatalog(signal, storeSlug) {
+  const response = await fetch(withStoreParam('/api/products', storeSlug), { signal })
   const isJson = response.headers.get('content-type')?.includes('application/json')
 
   if (import.meta.env.DEV && !isJson && (response.ok || response.status === 404)) {
@@ -23,13 +24,13 @@ async function fetchCatalog(signal) {
   return { products, status: 'ready', isDemo: false }
 }
 
-export function useProductCatalog() {
+export function useProductCatalog(storeSlug) {
   const [catalog, setCatalog] = useState(initialCatalog)
   const [attempt, setAttempt] = useState(0)
 
   useEffect(() => {
     const controller = new AbortController()
-    fetchCatalog(controller.signal)
+    fetchCatalog(controller.signal, storeSlug)
       .then((result) => {
         if (!controller.signal.aborted) setCatalog(result)
       })
@@ -38,7 +39,7 @@ export function useProductCatalog() {
       })
 
     return () => controller.abort()
-  }, [attempt])
+  }, [attempt, storeSlug])
 
   function retry() {
     setCatalog(initialCatalog)

@@ -4,10 +4,11 @@ import BrandStory from '../components/BrandStory.jsx'
 import Catalog from '../components/Catalog.jsx'
 import Hero from '../components/Hero.jsx'
 import { siteImageSlots, useSiteImages } from '../data/siteImages.js'
+import { storeHref } from '../data/store.js'
 
 export default function HomePage() {
-  const { catalog, retry, onAdd, content } = useOutletContext()
-  const images = useSiteImages()
+  const { catalog, retry, onAdd, content, basePath = '', storeSlug } = useOutletContext()
+  const images = useSiteImages(storeSlug)
   const { brand, hero, about } = content
   const caption = images?.hero && hero.caption === defaultSiteContent.hero.caption ? '' : hero.caption
 
@@ -29,7 +30,7 @@ export default function HomePage() {
           </div>
         )}
       >
-        <Link className="button-primary mt-9" to="/produtos">Ver todos os produtos</Link>
+        <Link className="button-primary mt-9" to={storeHref(basePath, '/produtos')}>Ver todos os produtos</Link>
       </Catalog>
       <BrandStory brand={brand} about={about} photo={images && (images.story ?? siteImageSlots.story.defaults)} />
     </>

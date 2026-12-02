@@ -19,6 +19,19 @@
   --color-surface: #f0e7da;
   --color-line: #ded6c9;
 
+  --color-saas-bg: #f6f8fc;
+  --color-saas-card: #ffffff;
+  --color-saas-surface: #eaf1ff;
+  --color-saas-line: #dde5f2;
+  --color-saas-ink: #0f172a;
+  --color-saas-muted: #475569;
+  --color-saas-brand: #0059d6;
+  --color-saas-brand-hover: #0044a8;
+  --color-saas-accent: #00a878;
+  --color-saas-dark: #0b1630;
+  --color-saas-on-dark: #f8fafc;
+  --color-saas-on-dark-muted: #cbd5e1;
+
   --spacing-gutter: clamp(1.25rem, 4.5vw, 4.5rem);
   --container-site: 79rem;
 }
@@ -66,6 +79,14 @@
 
   &:hover {
     background-color: var(--color-primary-hover);
+  }
+}
+
+@utility saas-button-primary {
+  @apply inline-flex min-h-12 items-center justify-center rounded-full bg-saas-brand px-6 py-3 text-center text-sm font-bold text-white motion-safe:transition-colors;
+
+  &:hover {
+    background-color: var(--color-saas-brand-hover);
   }
 }
 
